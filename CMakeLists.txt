@@ -6,7 +6,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(tinyxla_core
-  src/shape.cpp
+        src/shape.cpp
+        src/hlo_instruction.cpp
 )
 target_include_directories(tinyxla_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_options(tinyxla_core PRIVATE -Wall -Wextra)
@@ -15,13 +16,14 @@ enable_testing()
 
 include(FetchContent)
 FetchContent_Declare(
-  googletest
-  URL https://github.com/google/googletest/archive/refs/tags/v1.15.2.zip
+        googletest
+        URL https://github.com/google/googletest/archive/refs/tags/v1.15.2.zip
 )
 FetchContent_MakeAvailable(googletest)
 
 add_executable(tinyxla_tests
-  tests/shape_test.cpp
+        tests/shape_test.cpp
+        tests/hlo_instruction_test.cpp
 )
 target_link_libraries(tinyxla_tests PRIVATE tinyxla_core GTest::gtest_main)
 target_compile_options(tinyxla_tests PRIVATE -Wall -Wextra)

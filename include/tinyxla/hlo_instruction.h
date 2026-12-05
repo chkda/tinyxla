@@ -29,8 +29,8 @@ std::string hlo_opcode_to_string(HloOpcode opcode);
 
 class HloInstruction {
 public:
-    HloInstruction(HloOpcode opcode, Shape shape, std::vector<HloInstruction*> operands = {},
-                   std::string name = "");
+    HloInstruction(HloOpcode opcode, Shape shape, std::string name,
+                   std::vector<HloInstruction*> operands = {});
     virtual ~HloInstruction() = default;
     HloInstruction(const HloInstruction& other) = delete;
     HloInstruction& operator=(const HloInstruction& other) = delete;

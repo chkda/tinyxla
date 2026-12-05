@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(tinyxla_core
-  src/shape.cc
+  src/shape.cpp
 )
 target_include_directories(tinyxla_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_options(tinyxla_core PRIVATE -Wall -Wextra)
@@ -21,7 +21,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(googletest)
 
 add_executable(tinyxla_tests
-  tests/shape_test.cc
+  tests/shape_test.cpp
 )
 target_link_libraries(tinyxla_tests PRIVATE tinyxla_core GTest::gtest_main)
 target_compile_options(tinyxla_tests PRIVATE -Wall -Wextra)

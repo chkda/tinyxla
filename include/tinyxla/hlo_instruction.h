@@ -25,7 +25,11 @@ enum class HloOpcode {
     REDUCE
 };
 
+enum class ReductionKind { MAX, MIN, SUM };
+
 std::string hlo_opcode_to_string(HloOpcode opcode);
+
+std::string reduction_kind_to_string(ReductionKind reduction_kind);
 
 class HloInstruction {
 public:
@@ -60,4 +64,64 @@ private:
     std::vector<HloInstruction*> users_;
 };
 
+class HloParameterInstruction : public HloInstruction {
+public:
+    HloParameterInstruction(Shape shape, std::string name, int64_t parameter_number);
+    int64_t parameter_number() const;
+    std::string to_string() const override;
+
+private:
+    int64_t parameter_number_;
+};
+
+class HloConstantInstruction : public HloInstruction {
+public:
+    HloConstantInstruction(Shape shape, std::string name, std::vector<float> values);
+    const std::vector<float>& values() const;
+    std::string to_string() const override;
+
+private:
+    std::vector<float> values_;
+};
+
+class HloBroadcastInstruction : public HloInstruction {
+public:
+    HloBroadcastInstruction(Shape shape, std::string name, HloInstruction* operand,
+                            std::vector<int64_t> dimensions);
+    const std::vector<int64_t>& dimensions() const;
+
+protected:
+    std::string extra_attributes_to_string() const override;
+
+private:
+    std::vector<int64_t> dimensions_;
+};
+
+class HloTransposeInstruction : public HloInstruction {
+public:
+    HloTransposeInstruction(Shape shape, std::string name, HloInstruction* operand,
+                            std::vector<int64_t> dimensions);
+    const std::vector<int64_t>& dimensions() const;
+
+protected:
+    std::string extra_attributes_to_string() const override;
+
+private:
+    std::vector<int64_t> dimensions_;
+};
+
+class HloReduceInstruction : public HloInstruction {
+public:
+    HloReduceInstruction(Shape shape, std::string name, HloInstruction* operand,
+                         std::vector<int64_t> dimensions, ReductionKind kind);
+    const std::vector<int64_t>& dimensions() const;
+    ReductionKind reduction_kind() const;
+
+protected:
+    std::string extra_attributes_to_string() const override;
+
+private:
+    std::vector<int64_t> dimensions_;
+    ReductionKind reduction_kind_;
+};
 }  // namespace tinyxla

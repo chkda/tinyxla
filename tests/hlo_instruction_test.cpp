@@ -119,5 +119,100 @@ TEST(HloInstructionTest, SetNameAndValidationErrors) {
     EXPECT_THROW(neg.replace_operand(0, nullptr), std::invalid_argument);
 }
 
+TEST(ReductionKindTest, ToString) {
+    EXPECT_EQ(reduction_kind_to_string(ReductionKind::SUM), "sum");
+    EXPECT_EQ(reduction_kind_to_string(ReductionKind::MAX), "max");
+    EXPECT_EQ(reduction_kind_to_string(ReductionKind::MIN), "min");
+}
+
+TEST(HloSubclassesTest, ParameterInstruction) {
+    HloParameterInstruction x(Shape(PrimitiveType::F32, {4, 8}), "x", 0);
+
+    EXPECT_EQ(x.opcode(), HloOpcode::PARAMETER);
+    EXPECT_EQ(x.parameter_number(), 0);
+    EXPECT_EQ(x.operand_count(), 0);
+    EXPECT_EQ(x.to_string(), "%x = f32[4,8] parameter(0)");
+
+    // Polymorphic dispatch through base pointer.
+    const HloInstruction* base = &x;
+    EXPECT_EQ(base->to_string(), "%x = f32[4,8] parameter(0)");
+
+    EXPECT_THROW(HloParameterInstruction(Shape(PrimitiveType::F32, {4}), "bad", -1),
+                 std::invalid_argument);
+}
+
+TEST(HloSubclassesTest, ConstantInstruction) {
+    HloConstantInstruction zero(Shape(PrimitiveType::F32, {}), "zero", {0.0f});
+    EXPECT_EQ(zero.opcode(), HloOpcode::CONSTANT);
+    EXPECT_EQ(zero.values(), (std::vector<float>{0.0f}));
+    EXPECT_EQ(zero.to_string(), "%zero = f32[] constant(0)");
+
+    HloConstantInstruction vec(Shape(PrimitiveType::F32, {3}), "vec", {1.0f, 2.5f, 3.0f});
+    EXPECT_EQ(vec.values(), (std::vector<float>{1.0f, 2.5f, 3.0f}));
+    EXPECT_EQ(vec.to_string(), "%vec = f32[3] constant({1,2.5,3})");
+
+    HloConstantInstruction empty(Shape(PrimitiveType::F32, {0, 4}), "empty", {});
+    EXPECT_EQ(empty.to_string(), "%empty = f32[0,4] constant({})");
+
+    // Non-F32 type and mismatched element count must throw.
+    EXPECT_THROW(HloConstantInstruction(Shape(PrimitiveType::I32, {2}), "bad_type", {1.0f, 2.0f}),
+                 std::invalid_argument);
+    EXPECT_THROW(HloConstantInstruction(Shape(PrimitiveType::F32, {2, 3}), "bad_size", {1.0f}),
+                 std::invalid_argument);
+    EXPECT_THROW(HloConstantInstruction(Shape(PrimitiveType::F32, {}), "empty_scalar", {}),
+                 std::invalid_argument);
+}
+
+TEST(HloSubclassesTest, BroadcastInstruction) {
+    HloParameterInstruction b(Shape(PrimitiveType::F32, {16}), "b", 0);
+    HloBroadcastInstruction bcast(Shape(PrimitiveType::F32, {4, 16}), "bcast", &b, {1});
+
+    EXPECT_EQ(bcast.opcode(), HloOpcode::BROADCAST);
+    EXPECT_EQ(bcast.operand_count(), 1);
+    EXPECT_EQ(bcast.operand(0), &b);
+    EXPECT_EQ(b.user_count(), 1);
+    EXPECT_EQ(bcast.dimensions(), (std::vector<int64_t>{1}));
+
+    const HloInstruction* base = &bcast;
+    EXPECT_EQ(base->to_string(), "%bcast = f32[4,16] broadcast(%b), dimensions={1}");
+
+    // Scalar broadcast uses empty dimensions={}.
+    HloConstantInstruction zero(Shape(PrimitiveType::F32, {}), "zero", {0.0f});
+    HloBroadcastInstruction zeros(Shape(PrimitiveType::F32, {4, 16}), "zeros", &zero, {});
+    EXPECT_TRUE(zeros.dimensions().empty());
+    EXPECT_EQ(zeros.to_string(), "%zeros = f32[4,16] broadcast(%zero), dimensions={}");
+}
+
+TEST(HloSubclassesTest, TransposeInstruction) {
+    HloParameterInstruction w(Shape(PrimitiveType::F32, {8, 16}), "w", 0);
+    HloTransposeInstruction wt(Shape(PrimitiveType::F32, {16, 8}), "wt", &w, {1, 0});
+
+    EXPECT_EQ(wt.opcode(), HloOpcode::TRANSPOSE);
+    EXPECT_EQ(wt.operand(0), &w);
+    EXPECT_EQ(w.user_count(), 1);
+    EXPECT_EQ(wt.dimensions(), (std::vector<int64_t>{1, 0}));
+
+    const HloInstruction* base = &wt;
+    EXPECT_EQ(base->to_string(), "%wt = f32[16,8] transpose(%w), dimensions={1,0}");
+}
+
+TEST(HloSubclassesTest, ReduceInstruction) {
+    HloParameterInstruction x(Shape(PrimitiveType::F32, {4, 16}), "x", 0);
+    HloReduceInstruction row_max(Shape(PrimitiveType::F32, {4}), "row_max", &x, {1},
+                                 ReductionKind::MAX);
+    HloReduceInstruction total(Shape(PrimitiveType::F32, {}), "total", &x, {0, 1},
+                               ReductionKind::SUM);
+
+    EXPECT_EQ(row_max.opcode(), HloOpcode::REDUCE);
+    EXPECT_EQ(row_max.operand(0), &x);
+    EXPECT_EQ(row_max.dimensions(), (std::vector<int64_t>{1}));
+    EXPECT_EQ(row_max.reduction_kind(), ReductionKind::MAX);
+    EXPECT_EQ(x.user_count(), 2);
+
+    const HloInstruction* base_max = &row_max;
+    EXPECT_EQ(base_max->to_string(), "%row_max = f32[4] reduce(%x), dimensions={1}, kind=max");
+    EXPECT_EQ(total.to_string(), "%total = f32[] reduce(%x), dimensions={0,1}, kind=sum");
+}
+
 }  // namespace
 }  // namespace tinyxla

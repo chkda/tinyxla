@@ -1,7 +1,9 @@
 #include "tinyxla/hlo_instruction.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -43,6 +45,18 @@ std::string hlo_opcode_to_string(HloOpcode opcode) {
             return "transpose";
     }
     throw std::invalid_argument("Invalid HloOpcode");
+}
+
+std::string reduction_kind_to_string(ReductionKind reduction_kind) {
+    switch (reduction_kind) {
+        case ReductionKind::MAX:
+            return "max";
+        case ReductionKind::MIN:
+            return "min";
+        case ReductionKind::SUM:
+            return "sum";
+    }
+    throw std::invalid_argument("Invalid ReductionKind");
 }
 
 HloInstruction::HloInstruction(HloOpcode opcode, Shape shape, std::string name,
@@ -150,6 +164,134 @@ std::string HloInstruction::to_string() const {
 
 std::string HloInstruction::extra_attributes_to_string() const {
     return "";
+}
+
+HloParameterInstruction::HloParameterInstruction(Shape shape, std::string name,
+                                                 int64_t parameter_number)
+    : HloInstruction(HloOpcode::PARAMETER, std::move(shape), std::move(name)),
+      parameter_number_(parameter_number) {
+    if (parameter_number_ < 0) {
+        throw std::invalid_argument("Parameter number cannot be negative");
+    }
+}
+
+int64_t HloParameterInstruction::parameter_number() const {
+    return parameter_number_;
+}
+
+std::string HloParameterInstruction::to_string() const {
+    std::string inst = "%" + name() + " = ";
+    inst += shape().to_string() + " " + hlo_opcode_to_string(opcode()) + "(" +
+            std::to_string(parameter_number_) + ")" + extra_attributes_to_string();
+    return inst;
+}
+
+HloConstantInstruction::HloConstantInstruction(Shape shape, std::string name,
+                                               std::vector<float> values)
+    : HloInstruction(HloOpcode::CONSTANT, std::move(shape), std::move(name)),
+      values_(std::move(values)) {
+    if (this->shape().element_type() != PrimitiveType::F32) {
+        throw std::invalid_argument("Constant values have to be float");
+    }
+    if (static_cast<int64_t>(values_.size()) != this->shape().num_elements()) {
+        throw std::invalid_argument("Constant values size does not match shape num_elements");
+    }
+}
+
+const std::vector<float>& HloConstantInstruction::values() const {
+    return values_;
+}
+
+std::string HloConstantInstruction::to_string() const {
+    std::string inst = "%" + name() + " = ";
+    inst += shape().to_string() + " " + hlo_opcode_to_string(opcode()) + "(";
+    std::ostringstream oss;
+    for (size_t i = 0; i < values_.size(); ++i) {
+        if (i > 0) {
+            oss << ",";
+        }
+        oss << values_[i];
+    }
+    if (this->shape().is_scalar()) {
+        inst += oss.str();
+    } else {
+        inst += "{" + oss.str() + "}";
+    }
+    inst += ")" + extra_attributes_to_string();
+    return inst;
+}
+
+HloBroadcastInstruction::HloBroadcastInstruction(Shape shape, std::string name,
+                                                 HloInstruction* operand,
+                                                 std::vector<int64_t> dimensions)
+    : HloInstruction(HloOpcode::BROADCAST, std::move(shape), std::move(name), {operand}),
+      dimensions_(std::move(dimensions)) {}
+
+const std::vector<int64_t>& HloBroadcastInstruction::dimensions() const {
+    return dimensions_;
+}
+
+std::string HloBroadcastInstruction::extra_attributes_to_string() const {
+    std::string inst = ", dimensions={";
+    std::ostringstream oss;
+    for (size_t i = 0; i < dimensions_.size(); ++i) {
+        if (i > 0) {
+            oss << ",";
+        }
+        oss << dimensions_[i];
+    }
+    inst += oss.str() + "}";
+    return inst;
+}
+
+HloTransposeInstruction::HloTransposeInstruction(Shape shape, std::string name,
+                                                 HloInstruction* operand,
+                                                 std::vector<int64_t> dimensions)
+    : HloInstruction(HloOpcode::TRANSPOSE, std::move(shape), std::move(name), {operand}),
+      dimensions_(std::move(dimensions)) {}
+
+const std::vector<int64_t>& HloTransposeInstruction::dimensions() const {
+    return dimensions_;
+}
+
+std::string HloTransposeInstruction::extra_attributes_to_string() const {
+    std::string inst = ", dimensions={";
+    std::ostringstream oss;
+    for (size_t i = 0; i < dimensions_.size(); ++i) {
+        if (i > 0) {
+            oss << ",";
+        }
+        oss << dimensions_[i];
+    }
+    inst += oss.str() + "}";
+    return inst;
+}
+
+HloReduceInstruction::HloReduceInstruction(Shape shape, std::string name, HloInstruction* operand,
+                                           std::vector<int64_t> dimensions, ReductionKind kind)
+    : HloInstruction(HloOpcode::REDUCE, std::move(shape), std::move(name), {operand}),
+      dimensions_(std::move(dimensions)),
+      reduction_kind_(kind) {}
+
+const std::vector<int64_t>& HloReduceInstruction::dimensions() const {
+    return dimensions_;
+}
+
+ReductionKind HloReduceInstruction::reduction_kind() const {
+    return reduction_kind_;
+}
+
+std::string HloReduceInstruction::extra_attributes_to_string() const {
+    std::string inst = ", dimensions={";
+    std::ostringstream oss;
+    for (size_t i = 0; i < dimensions_.size(); ++i) {
+        if (i > 0) {
+            oss << ",";
+        }
+        oss << dimensions_[i];
+    }
+    inst += oss.str() + "}, kind=" + reduction_kind_to_string(reduction_kind_);
+    return inst;
 }
 
 }  // namespace tinyxla

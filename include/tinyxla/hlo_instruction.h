@@ -49,6 +49,7 @@ public:
     int64_t user_count() const;
     virtual std::string to_string() const;
     void replace_operand(int64_t index, HloInstruction* new_operand);
+    void detach_from_operands();
 
 protected:
     virtual std::string extra_attributes_to_string() const;

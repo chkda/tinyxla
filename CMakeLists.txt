@@ -8,6 +8,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(tinyxla_core
         src/shape.cpp
         src/hlo_instruction.cpp
+        src/hlo_computation.cpp
 )
 target_include_directories(tinyxla_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_options(tinyxla_core PRIVATE -Wall -Wextra)

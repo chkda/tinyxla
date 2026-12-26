@@ -136,6 +136,13 @@ void HloInstruction::replace_operand(int64_t index, HloInstruction* new_operand)
     }
 }
 
+void HloInstruction::detach_from_operands() {
+    for (HloInstruction* operand : operands_) {
+        operand->remove_user(this);
+    }
+    operands_.clear();
+}
+
 void HloInstruction::add_user(HloInstruction* user) {
     if (std::find(users_.begin(), users_.end(), user) == users_.end()) {
         users_.push_back(user);

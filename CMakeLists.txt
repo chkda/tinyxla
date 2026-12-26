@@ -25,6 +25,7 @@ FetchContent_MakeAvailable(googletest)
 add_executable(tinyxla_tests
         tests/shape_test.cpp
         tests/hlo_instruction_test.cpp
+        tests/hlo_computation_test.cpp
 )
 target_link_libraries(tinyxla_tests PRIVATE tinyxla_core GTest::gtest_main)
 target_compile_options(tinyxla_tests PRIVATE -Wall -Wextra)

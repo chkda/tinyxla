@@ -9,6 +9,7 @@ add_library(tinyxla_core
         src/shape.cpp
         src/hlo_instruction.cpp
         src/hlo_computation.cpp
+        src/hlo_module.cpp
 )
 target_include_directories(tinyxla_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_options(tinyxla_core PRIVATE -Wall -Wextra)
@@ -26,6 +27,7 @@ add_executable(tinyxla_tests
         tests/shape_test.cpp
         tests/hlo_instruction_test.cpp
         tests/hlo_computation_test.cpp
+        tests/hlo_module_test.cpp
 )
 target_link_libraries(tinyxla_tests PRIVATE tinyxla_core GTest::gtest_main)
 target_compile_options(tinyxla_tests PRIVATE -Wall -Wextra)

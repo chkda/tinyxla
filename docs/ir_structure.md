@@ -90,7 +90,7 @@ public:
     // Returns all instructions in post-order (operands before users).
     // Starts DFS from root_ (if set), then visits any remaining unvisited instructions.
     // Throws std::logic_error if a cycle is detected.
-    std::vector<HloInstruction*> make_instruction_post_order() const;
+    std::vector<HloInstruction*> make_instructions_topological_sort() const;
 
     // Formats as TinyHLO text. When `is_entry` is true, prefixes header with "ENTRY ".
     std::string to_string(bool is_entry = false) const;

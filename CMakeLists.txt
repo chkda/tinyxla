@@ -10,6 +10,7 @@ add_library(tinyxla_core
         src/hlo_instruction.cpp
         src/hlo_computation.cpp
         src/hlo_module.cpp
+        src/hlo_verifier.cpp
 )
 target_include_directories(tinyxla_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_options(tinyxla_core PRIVATE -Wall -Wextra)

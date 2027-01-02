@@ -13,6 +13,7 @@ add_library(tinyxla_core
         src/hlo_verifier.cpp
         src/hlo_parser.cpp
         src/tensor.cpp
+        src/hlo_evaluator.cpp
 )
 target_include_directories(tinyxla_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_options(tinyxla_core PRIVATE -Wall -Wextra)
@@ -34,6 +35,7 @@ add_executable(tinyxla_tests
         tests/hlo_verifier_test.cpp
         tests/hlo_parser_test.cpp
         tests/tensor_test.cpp
+        tests/hlo_evaluator_test.cpp
 )
 target_link_libraries(tinyxla_tests PRIVATE tinyxla_core GTest::gtest_main)
 target_compile_options(tinyxla_tests PRIVATE -Wall -Wextra)
